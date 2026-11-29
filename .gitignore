@@ -1,4 +1,4 @@
-﻿# Java & Maven
+# Java & Maven
 target/
 *.class
 *.jar
@@ -30,3 +30,5 @@ frontend/.env
 run-local.ps1
 frontend/node_modules/
 frontend/dist/
+
+src/main/resources/application-local.properties

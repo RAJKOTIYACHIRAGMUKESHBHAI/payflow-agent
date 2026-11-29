@@ -155,3 +155,111 @@ export function login(payload) { return apiFetch('/api/auth/login', { method: 'P
 export function googleLogin(payload) { return apiFetch('/api/auth/google', { method: 'POST', body: payload }) }
 export function forgotPassword(payload) { return apiFetch('/api/auth/forgot-password', { method: 'POST', body: payload }) }
 export function resetPassword(payload) { return apiFetch('/api/auth/reset-password', { method: 'POST', body: payload }) }
+
+export function getSubscription() {
+  return apiFetch('/api/subscription')
+}
+
+export function upgradeSubscription(planType) {
+  return apiFetch('/api/subscription/upgrade', {
+    method: 'POST',
+    body: { planType },
+  })
+}
+
+export async function downloadInvoicePdf(id, invoiceNumber) {
+  const token = localStorage.getItem('payflow_token')
+  const response = await fetch(`${API_BASE_URL}/api/invoices/${id}/pdf`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!response.ok) {
+    throw new Error(`Failed to download PDF (status ${response.status})`)
+  }
+  const blob = await response.blob()
+  const url = window.URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${invoiceNumber || `invoice-${id}`}.pdf`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(url)
+}
+
+export function runAutoReminders() {
+  return apiFetch('/api/agent/auto-reminders/run', {
+    method: 'POST',
+  })
+}
+
+export function createRazorpaySubscriptionOrder(planType) {
+  return apiFetch('/api/subscription/razorpay/order', {
+    method: 'POST',
+    body: { planType },
+  })
+}
+
+export function verifyRazorpaySubscriptionPayment(payload) {
+  return apiFetch('/api/subscription/razorpay/verify', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export async function downloadGstr1CsvExport() {
+  const token = localStorage.getItem('payflow_token')
+  const response = await fetch(`${API_BASE_URL}/api/invoices/export/gstr1.csv`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!response.ok) {
+    let errMsg = `Failed to export GSTR-1 CSV (status ${response.status})`
+    try {
+      const data = await response.json()
+      if (data?.message) errMsg = data.message
+    } catch (_) {}
+    throw new Error(errMsg)
+  }
+  const blob = await response.blob()
+  const url = window.URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `payflow-gstr1-export-${new Date().toISOString().slice(0, 10)}.csv`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(url)
+}
+
+export function getTeamWorkspace() {
+  return apiFetch('/api/team')
+}
+
+export function inviteTeamMember(payload) {
+  return apiFetch('/api/team/invite', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export function removeTeamMember(memberId) {
+  return apiFetch(`/api/team/members/${memberId}`, {
+    method: 'DELETE',
+  })
+}
+
+export function leaveTeamWorkspace() {
+  return apiFetch('/api/team/leave', {
+    method: 'POST',
+  })
+}
+export function resendTeamInvite(inviteId) {
+  return apiFetch(`/api/team/invitations/${inviteId}/resend`, {
+    method: 'POST',
+  })
+}
+
+export function cancelTeamInvite(inviteId) {
+  return apiFetch(`/api/team/invitations/${inviteId}`, {
+    method: 'DELETE',
+  })
+}

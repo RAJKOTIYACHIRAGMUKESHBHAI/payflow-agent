@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { createInvoice, getClients, getInvoices } from '../api.js'
+import {
+  createInvoice,
+  downloadGstr1CsvExport,
+  getClients,
+  getInvoices,
+} from '../api.js'
 
 const initialForm = {
   invoiceNumber: '',
@@ -18,6 +23,7 @@ function Invoices() {
   const [invoices, setInvoices] = useState([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -67,6 +73,20 @@ function Invoices() {
     })
   }, [currencyFilter, invoices, statusFilter])
 
+  const onExportCsv = async () => {
+    setExporting(true)
+    setError('')
+    setNotice('')
+    try {
+      await downloadGstr1CsvExport()
+      setNotice('GSTR-1 / CA CSV report downloaded.')
+    } catch (err) {
+      setError(err?.message || 'GSTR-1 export requires an Agency plan.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const onSubmit = async (event) => {
     event.preventDefault()
     setSaving(true)
@@ -103,6 +123,9 @@ function Invoices() {
           <h2>Invoices</h2>
           <p className="muted">Manual invoice creation and list with frontend filters.</p>
         </div>
+        <button type="button" className="btn secondary" onClick={onExportCsv} disabled={exporting}>
+          {exporting ? 'Exporting CSV...' : 'Export GSTR-1 / CA CSV (Agency)'}
+        </button>
       </div>
 
       <article className="panel">

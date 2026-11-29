@@ -18,7 +18,7 @@ public class SecurityConfig {
         http.csrf(csrf->csrf.disable()).cors(cors->{})
             .sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth->auth
-                .requestMatchers("/api/auth/**","/api/paypal/webhook","/actuator/health","/actuator/info").permitAll()
+                .requestMatchers("/api/auth/**","/api/team/invitations/**","/api/paypal/webhook","/api/webhooks/**","/actuator/health","/actuator/info").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())
             .exceptionHandling(ex->ex.authenticationEntryPoint((request,response,error)->{

@@ -6,6 +6,7 @@ import Invoices from './pages/Invoices.jsx'
 import InvoiceDetails from './pages/InvoiceDetails.jsx'
 import Agent from './pages/Agent.jsx'
 import Settings from './pages/Settings.jsx'
+import Billing from './pages/Billing.jsx'
 import Login from './pages/Login.jsx'
 import Register from './pages/Register.jsx'
 import VerifyEmail from './pages/VerifyEmail.jsx'
@@ -35,6 +36,7 @@ function App() {
           <Route path="invoices/:id" element={<InvoiceDetails />} />
           <Route path="agent" element={<Agent />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="billing" element={<Billing />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to={isAuthenticated() ? '/dashboard' : '/login'} replace />} />

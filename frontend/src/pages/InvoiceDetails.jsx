@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getInvoiceById } from '../api.js'
+import { downloadInvoicePdf, getInvoiceById } from '../api.js'
 
 function InvoiceDetails() {
   const { id } = useParams()
   const [invoice, setInvoice] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -21,16 +22,40 @@ function InvoiceDetails() {
       .finally(() => setLoading(false))
   }, [id])
 
+  const handleDownloadPdf = async () => {
+    if (!invoice) return
+    try {
+      setDownloading(true)
+      await downloadInvoicePdf(invoice.id, invoice.invoiceNumber)
+    } catch (err) {
+      setError(err?.message || 'Could not download invoice PDF.')
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   return (
     <section className="page">
       <div className="page-header">
         <div>
           <h2>Invoice Details</h2>
-          <p className="muted">Read-only view from backend response.</p>
+          <p className="muted">View details and export branded PDF invoice.</p>
         </div>
-        <Link className="link-btn" to="/invoices">
-          Back to invoices
-        </Link>
+        <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+          {invoice && (
+            <button
+              type="button"
+              className="btn primary"
+              onClick={handleDownloadPdf}
+              disabled={downloading}
+            >
+              {downloading ? 'Generating PDF...' : 'Download PDF'}
+            </button>
+          )}
+          <Link className="link-btn" to="/invoices">
+            Back to invoices
+          </Link>
+        </div>
       </div>
 
       {loading && <p className="state-info">Loading invoice details...</p>}
@@ -65,12 +90,6 @@ function InvoiceDetails() {
                 'Not available from backend for this invoice.'
               )}
             </div>
-          </div>
-
-          <div className="form-actions">
-            <button type="button" className="btn secondary" disabled>
-              Reconcile/Refresh not supported by backend API
-            </button>
           </div>
         </article>
       )}

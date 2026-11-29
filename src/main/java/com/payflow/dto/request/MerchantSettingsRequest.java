@@ -23,6 +23,10 @@ public class MerchantSettingsRequest {
     @NotNull
     private Integer cooldownDays;
 
+    private String gstin;
+    private String businessAddress;
+    private String paymentNotes;
+
     public MerchantSettingsRequest() {}
 
     public String getBusinessName() { return businessName; }
@@ -42,4 +46,13 @@ public class MerchantSettingsRequest {
 
     public Integer getCooldownDays() { return cooldownDays; }
     public void setCooldownDays(Integer cooldownDays) { this.cooldownDays = cooldownDays; }
+
+    public String getGstin() { return gstin; }
+    public void setGstin(String gstin) { this.gstin = gstin; }
+
+    public String getBusinessAddress() { return businessAddress; }
+    public void setBusinessAddress(String businessAddress) { this.businessAddress = businessAddress; }
+
+    public String getPaymentNotes() { return paymentNotes; }
+    public void setPaymentNotes(String paymentNotes) { this.paymentNotes = paymentNotes; }
 }

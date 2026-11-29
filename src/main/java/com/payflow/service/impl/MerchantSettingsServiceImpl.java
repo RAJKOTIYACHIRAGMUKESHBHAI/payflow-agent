@@ -40,6 +40,9 @@ public class MerchantSettingsServiceImpl implements MerchantSettingsService {
         settings.setTimezone(request.getTimezone());
         settings.setMaxReminders(request.getMaxReminders());
         settings.setCooldownDays(request.getCooldownDays());
+        settings.setGstin(request.getGstin());
+        settings.setBusinessAddress(request.getBusinessAddress());
+        settings.setPaymentNotes(request.getPaymentNotes());
         settings.setUserId(userId);
 
         MerchantSettings saved = repository.save(settings);
@@ -61,7 +64,7 @@ public class MerchantSettingsServiceImpl implements MerchantSettingsService {
     }
 
     private MerchantSettingsResponse mapToResponse(MerchantSettings settings) {
-        return new MerchantSettingsResponse(
+        MerchantSettingsResponse resp = new MerchantSettingsResponse(
                 settings.getId(),
                 settings.getBusinessName(),
                 settings.getEmail(),
@@ -70,5 +73,9 @@ public class MerchantSettingsServiceImpl implements MerchantSettingsService {
                 settings.getMaxReminders(),
                 settings.getCooldownDays()
         );
+        resp.setGstin(settings.getGstin());
+        resp.setBusinessAddress(settings.getBusinessAddress());
+        resp.setPaymentNotes(settings.getPaymentNotes());
+        return resp;
     }
 }

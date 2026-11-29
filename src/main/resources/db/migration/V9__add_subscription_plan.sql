@@ -1,0 +1,5 @@
+ALTER TABLE users
+    ADD COLUMN plan_type VARCHAR(20) NOT NULL DEFAULT 'FREE',
+    ADD COLUMN plan_expires_at TIMESTAMP NULL,
+    ADD COLUMN ai_commands_used INT NOT NULL DEFAULT 0,
+    ADD COLUMN usage_month VARCHAR(7) NULL;

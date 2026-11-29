@@ -19,6 +19,7 @@ import com.payflow.service.CurrentUserService;
 import com.payflow.service.EmailService;
 import com.payflow.service.InvoiceService;
 import com.payflow.service.PayPalService;
+import com.payflow.service.SubscriptionService;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -41,6 +42,7 @@ public class AgentServiceImpl implements AgentService {
     private final MerchantSettingsRepository merchantSettingsRepository;
     private final CurrentUserService currentUserService;
     private final EmailService emailService;
+    private final SubscriptionService subscriptionService;
 
     public AgentServiceImpl(ClientRepository clientRepository,
                             InvoiceRepository invoiceRepository,
@@ -49,7 +51,8 @@ public class AgentServiceImpl implements AgentService {
                             AuditLogService auditLogService,
                             MerchantSettingsRepository merchantSettingsRepository,
                             CurrentUserService currentUserService,
-                            EmailService emailService) {
+                            EmailService emailService,
+                            SubscriptionService subscriptionService) {
         this.clientRepository = clientRepository;
         this.invoiceRepository = invoiceRepository;
         this.invoiceService = invoiceService;
@@ -58,11 +61,13 @@ public class AgentServiceImpl implements AgentService {
         this.merchantSettingsRepository = merchantSettingsRepository;
         this.currentUserService = currentUserService;
         this.emailService = emailService;
+        this.subscriptionService = subscriptionService;
     }
 
     @Override
     public AiDraftResponse draftInvoice(AiDraftRequest request) {
         Long userId = currentUserService.requireCurrentUserId();
+        subscriptionService.checkAndConsumeAiQuota(userId);
         String prompt = request.getPrompt();
         AiDraftResponse response = new AiDraftResponse();
         List<String> missingFields = new ArrayList<>();

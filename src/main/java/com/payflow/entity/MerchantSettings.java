@@ -30,6 +30,15 @@ public class MerchantSettings {
     @Column(name = "user_id")
     private Long userId;
 
+    @Column(name = "gstin", length = 50)
+    private String gstin;
+
+    @Column(name = "business_address", length = 255)
+    private String businessAddress;
+
+    @Column(name = "payment_notes", length = 255)
+    private String paymentNotes;
+
     public MerchantSettings() {}
 
     public MerchantSettings(Long id, String businessName, String email, String defaultCurrency,
@@ -65,4 +74,13 @@ public class MerchantSettings {
     public void setCooldownDays(Integer cooldownDays) { this.cooldownDays = cooldownDays; }
     public Long getUserId() { return userId; }
     public void setUserId(Long userId) { this.userId = userId; }
+
+    public String getGstin() { return gstin; }
+    public void setGstin(String gstin) { this.gstin = gstin; }
+
+    public String getBusinessAddress() { return businessAddress; }
+    public void setBusinessAddress(String businessAddress) { this.businessAddress = businessAddress; }
+
+    public String getPaymentNotes() { return paymentNotes; }
+    public void setPaymentNotes(String paymentNotes) { this.paymentNotes = paymentNotes; }
 }

@@ -3,6 +3,7 @@ import {
   analyzePortfolio,
   approveDraft,
   draftInvoice,
+  runAutoReminders,
   sendReminder,
 } from '../api.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -32,6 +33,8 @@ function Agent() {
   const [reminderResult, setReminderResult] = useState(null)
   const [reminderError, setReminderError] = useState('')
   const [sendConfirmOpen, setSendConfirmOpen] = useState(false)
+  const [autoRunning, setAutoRunning] = useState(false)
+  const [autoNotice, setAutoNotice] = useState('')
 
   const selectedRecovery = useMemo(() => {
     return analysis.find((item) => item.invoiceId === selectedInvoiceId) || null
@@ -58,6 +61,21 @@ function Agent() {
   useEffect(() => {
     loadAnalysis()
   }, [])
+
+  const onRunAutoReminders = async () => {
+    setAutoRunning(true)
+    setAutoNotice('')
+    setAnalysisError('')
+    try {
+      const res = await runAutoReminders()
+      setAutoNotice(res?.message || 'Auto-reminder sweep completed.')
+      await loadAnalysis()
+    } catch (err) {
+      setAnalysisError(err?.message || 'Auto-reminders require a Pro or Agency plan.')
+    } finally {
+      setAutoRunning(false)
+    }
+  }
 
   useEffect(() => {
     if (!selectedRecovery) return
@@ -224,11 +242,17 @@ function Agent() {
       <article className="panel">
         <div className="panel-head">
           <h3>Overdue Analysis and Reminder</h3>
-          <button type="button" className="btn secondary" onClick={loadAnalysis} disabled={analysisLoading}>
-            {analysisLoading ? 'Refreshing...' : 'Refresh Analysis'}
-          </button>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button type="button" className="btn primary" onClick={onRunAutoReminders} disabled={autoRunning}>
+              {autoRunning ? 'Running Sweep...' : 'Run Auto-Reminders (Pro)'}
+            </button>
+            <button type="button" className="btn secondary" onClick={loadAnalysis} disabled={analysisLoading}>
+              {analysisLoading ? 'Refreshing...' : 'Refresh Analysis'}
+            </button>
+          </div>
         </div>
 
+        {autoNotice && <p className="state-info">{autoNotice}</p>}
         {analysisError && <p className="state-error">{analysisError}</p>}
         {analysisLoading && <p className="state-info">Loading overdue analysis...</p>}
         {!analysisLoading && !analysisError && analysis.length === 0 && (

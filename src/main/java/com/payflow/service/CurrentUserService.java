@@ -8,6 +8,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
+
 @Service
 public class CurrentUserService {
     private final UserAccountRepository users;
@@ -16,7 +18,7 @@ public class CurrentUserService {
         this.users = users;
     }
 
-    public Long requireCurrentUserId() {
+    public Long requireAuthenticatedSelfId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unauthorized");
@@ -39,11 +41,29 @@ public class CurrentUserService {
         throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unauthorized");
     }
 
+    public Long requireCurrentUserId() {
+        Long selfId = requireAuthenticatedSelfId();
+        UserAccount self = users.findById(selfId).orElse(null);
+        if (self != null && self.getWorkspaceOwnerId() != null) {
+            UserAccount owner = users.findById(self.getWorkspaceOwnerId()).orElse(null);
+            if (owner != null && isActiveAgencyPlan(owner)) {
+                return owner.getId();
+            }
+        }
+        return selfId;
+    }
+
     public Long getCurrentUserIdOrNull() {
         try {
             return requireCurrentUserId();
         } catch (ResponseStatusException ex) {
             return null;
         }
+    }
+
+    private boolean isActiveAgencyPlan(UserAccount user) {
+        if (user == null || user.getPlanType() == null) return false;
+        if (!"AGENCY".equalsIgnoreCase(user.getPlanType().trim())) return false;
+        return user.getPlanExpiresAt() == null || user.getPlanExpiresAt().isAfter(Instant.now());
     }
 }

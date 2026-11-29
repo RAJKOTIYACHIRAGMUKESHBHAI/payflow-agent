@@ -17,19 +17,23 @@ public class InvoiceService {
     private final ClientRepository clientRepository;
     private final AuditLogService auditLogService;
     private final CurrentUserService currentUserService;
+    private final SubscriptionService subscriptionService;
 
     public InvoiceService(InvoiceRepository invoiceRepository,
                           ClientRepository clientRepository,
                           AuditLogService auditLogService,
-                          CurrentUserService currentUserService) {
+                          CurrentUserService currentUserService,
+                          SubscriptionService subscriptionService) {
         this.invoiceRepository = invoiceRepository;
         this.clientRepository = clientRepository;
         this.auditLogService = auditLogService;
         this.currentUserService = currentUserService;
+        this.subscriptionService = subscriptionService;
     }
 
     public InvoiceResponse createInvoice(InvoiceRequest request) {
         Long userId = currentUserService.requireCurrentUserId();
+        subscriptionService.checkInvoiceQuota(userId);
 
         if (request.getClientId() != null && !clientRepository.existsById(request.getClientId())) {
             throw new RuntimeException("Client not found with ID: " + request.getClientId());
@@ -100,6 +104,7 @@ public class InvoiceService {
 
     public List<InvoiceResponse> getInvoicesByClientId(Long clientId) {
         Long userId = currentUserService.requireCurrentUserId();
+        subscriptionService.checkInvoiceQuota(userId);
         return invoiceRepository.findByClientIdAndUserId(clientId, userId).stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -107,6 +112,7 @@ public class InvoiceService {
 
     public InvoiceResponse updateInvoiceStatus(Long id, String status) {
         Long userId = currentUserService.requireCurrentUserId();
+        subscriptionService.checkInvoiceQuota(userId);
         Invoice invoice = invoiceRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found with ID: " + id));
 

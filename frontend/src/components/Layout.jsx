@@ -8,6 +8,7 @@ const navItems = [
   { to: '/invoices', label: 'Invoices' },
   { to: '/agent', label: 'Agent' },
   { to: '/settings', label: 'Settings' },
+  { to: '/billing', label: 'Billing & Plans' },
 ]
 
 function Layout() {
