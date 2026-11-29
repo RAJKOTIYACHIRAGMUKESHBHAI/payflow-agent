@@ -16,19 +16,23 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final InvoiceRepository invoiceRepository;
+    private final CurrentUserService currentUserService;
 
     public PaymentService(
             PaymentRepository paymentRepository,
-            InvoiceRepository invoiceRepository) {
+            InvoiceRepository invoiceRepository,
+            CurrentUserService currentUserService) {
 
         this.paymentRepository = paymentRepository;
         this.invoiceRepository = invoiceRepository;
+        this.currentUserService = currentUserService;
     }
 
     public PaymentResponse createPayment(PaymentRequest request) {
+        Long userId = currentUserService.requireCurrentUserId();
 
         Payment payment = new Payment();
-
+        payment.setUserId(userId);
         payment.setInvoiceId(request.getInvoiceId());
         payment.setAmount(request.getAmount());
         payment.setCurrency(
@@ -45,15 +49,16 @@ public class PaymentService {
     }
 
     public List<PaymentResponse> getAllPayments() {
-        return paymentRepository.findAll()
+        Long userId = currentUserService.requireCurrentUserId();
+        return paymentRepository.findAllByUserId(userId)
                 .stream()
                 .map(this::toResponse)
                 .toList();
     }
 
     public PaymentResponse getPaymentById(Long id) {
-
-        Payment payment = paymentRepository.findById(id)
+        Long userId = currentUserService.requireCurrentUserId();
+        Payment payment = paymentRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() ->
                         new RuntimeException("Payment not found with id: " + id));
 
@@ -61,8 +66,8 @@ public class PaymentService {
     }
 
     public PaymentResponse getPaymentByInvoiceId(Long invoiceId) {
-
-        Payment payment = paymentRepository.findByInvoiceId(invoiceId)
+        Long userId = currentUserService.requireCurrentUserId();
+        Payment payment = paymentRepository.findByInvoiceIdAndUserId(invoiceId, userId)
                 .orElseThrow(() ->
                         new RuntimeException(
                                 "Payment not found for invoice id: " + invoiceId));
@@ -71,8 +76,8 @@ public class PaymentService {
     }
 
     public PaymentResponse markAsPaid(Long id, String paypalPaymentId) {
-
-        Payment payment = paymentRepository.findById(id)
+        Long userId = currentUserService.requireCurrentUserId();
+        Payment payment = paymentRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() ->
                         new RuntimeException("Payment not found with id: " + id));
 
@@ -82,7 +87,7 @@ public class PaymentService {
 
         Payment savedPayment = paymentRepository.save(payment);
 
-        Invoice invoice = invoiceRepository.findById(payment.getInvoiceId())
+        Invoice invoice = invoiceRepository.findByIdAndUserId(payment.getInvoiceId(), userId)
                 .orElseThrow(() ->
                         new RuntimeException(
                                 "Invoice not found with id: " + payment.getInvoiceId()));

@@ -10,21 +10,26 @@ import java.util.List;
 public class AuditLogService {
 
     private final AuditLogRepository auditLogRepository;
+    private final CurrentUserService currentUserService;
 
-    public AuditLogService(AuditLogRepository auditLogRepository) {
+    public AuditLogService(AuditLogRepository auditLogRepository, CurrentUserService currentUserService) {
         this.auditLogRepository = auditLogRepository;
+        this.currentUserService = currentUserService;
     }
 
     public AuditLog logAction(String actor, String action, String targetType, Long targetId, String details, String outcome) {
         AuditLog log = new AuditLog(actor, action, targetType, targetId, details, outcome);
+        log.setUserId(currentUserService.getCurrentUserIdOrNull());
         return auditLogRepository.save(log);
     }
 
     public List<AuditLog> getAllLogs() {
-        return auditLogRepository.findAllByOrderByTimestampDesc();
+        Long userId = currentUserService.requireCurrentUserId();
+        return auditLogRepository.findByUserIdOrderByTimestampDesc(userId);
     }
 
     public List<AuditLog> getLogsForTarget(String targetType, Long targetId) {
-        return auditLogRepository.findByTargetTypeAndTargetId(targetType, targetId);
+        Long userId = currentUserService.requireCurrentUserId();
+        return auditLogRepository.findByUserIdAndTargetTypeAndTargetId(userId, targetType, targetId);
     }
 }

@@ -15,6 +15,8 @@ import com.payflow.repository.InvoiceRepository;
 import com.payflow.repository.MerchantSettingsRepository;
 import com.payflow.service.AgentService;
 import com.payflow.service.AuditLogService;
+import com.payflow.service.CurrentUserService;
+import com.payflow.service.EmailService;
 import com.payflow.service.InvoiceService;
 import com.payflow.service.PayPalService;
 import org.springframework.stereotype.Service;
@@ -37,28 +39,35 @@ public class AgentServiceImpl implements AgentService {
     private final PayPalService paypalService;
     private final AuditLogService auditLogService;
     private final MerchantSettingsRepository merchantSettingsRepository;
+    private final CurrentUserService currentUserService;
+    private final EmailService emailService;
 
     public AgentServiceImpl(ClientRepository clientRepository,
                             InvoiceRepository invoiceRepository,
                             InvoiceService invoiceService,
                             PayPalService paypalService,
                             AuditLogService auditLogService,
-                            MerchantSettingsRepository merchantSettingsRepository) {
+                            MerchantSettingsRepository merchantSettingsRepository,
+                            CurrentUserService currentUserService,
+                            EmailService emailService) {
         this.clientRepository = clientRepository;
         this.invoiceRepository = invoiceRepository;
         this.invoiceService = invoiceService;
         this.paypalService = paypalService;
         this.auditLogService = auditLogService;
         this.merchantSettingsRepository = merchantSettingsRepository;
+        this.currentUserService = currentUserService;
+        this.emailService = emailService;
     }
 
     @Override
     public AiDraftResponse draftInvoice(AiDraftRequest request) {
+        Long userId = currentUserService.requireCurrentUserId();
         String prompt = request.getPrompt();
         AiDraftResponse response = new AiDraftResponse();
         List<String> missingFields = new ArrayList<>();
 
-        Optional<Client> foundClient = clientRepository.findAll().stream()
+        Optional<Client> foundClient = clientRepository.findAllByUserId(userId).stream()
                 .filter(c -> prompt.toLowerCase().contains(c.getName().toLowerCase()))
                 .findFirst();
 
@@ -103,7 +112,8 @@ public class AgentServiceImpl implements AgentService {
 
     @Override
     public List<AgentRecoveryResponse> analyzePortfolio() {
-        List<Invoice> invoices = invoiceRepository.findAll();
+        Long userId = currentUserService.requireCurrentUserId();
+        List<Invoice> invoices = invoiceRepository.findAllByUserId(userId);
         List<AgentRecoveryResponse> result = new ArrayList<>();
 
         for (Invoice invoice : invoices) {
@@ -111,7 +121,9 @@ public class AgentServiceImpl implements AgentService {
                 continue;
             }
 
-            Client client = clientRepository.findById(invoice.getClientId()).orElse(null);
+            Client client = invoice.getClientId() != null
+                    ? clientRepository.findByIdAndUserId(invoice.getClientId(), userId).orElse(null)
+                    : null;
             String clientName = (client != null) ? client.getName() : "Unknown Client";
             String clientEmail = (client != null) ? client.getEmail() : "";
 
@@ -176,7 +188,8 @@ public class AgentServiceImpl implements AgentService {
 
     @Override
     public InvoiceResponse approveDraft(AiDraftResponse draft) {
-        Client client = clientRepository.findAll().stream()
+        Long userId = currentUserService.requireCurrentUserId();
+        Client client = clientRepository.findAllByUserId(userId).stream()
                 .filter(c -> c.getName().equalsIgnoreCase(draft.getClientName()))
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("Client not found for name: " + draft.getClientName()));
@@ -205,7 +218,8 @@ public class AgentServiceImpl implements AgentService {
 
     @Override
     public ReminderSendResponse sendReminder(ReminderSendRequest request) {
-        Invoice invoice = invoiceRepository.findById(request.getInvoiceId())
+        Long userId = currentUserService.requireCurrentUserId();
+        Invoice invoice = invoiceRepository.findByIdAndUserId(request.getInvoiceId(), userId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found with ID: " + request.getInvoiceId()));
 
         if ("PAID".equalsIgnoreCase(invoice.getStatus()) || "CANCELLED".equalsIgnoreCase(invoice.getStatus())) {
@@ -218,8 +232,7 @@ public class AgentServiceImpl implements AgentService {
             );
         }
 
-        MerchantSettings settings = merchantSettingsRepository.findAll().stream()
-                .findFirst()
+        MerchantSettings settings = merchantSettingsRepository.findByUserId(userId)
                 .orElseGet(() -> new MerchantSettings(null, "PayFlow", "merchant@payflow.com", "USD", "UTC", 3, 3));
 
         if (invoice.getReminderCount() >= settings.getMaxReminders()) {
@@ -243,6 +256,24 @@ public class AgentServiceImpl implements AgentService {
                         invoice.getLastReminderSentAt()
                 );
             }
+        }
+
+        Client client = invoice.getClientId() != null
+                ? clientRepository.findByIdAndUserId(invoice.getClientId(), userId).orElse(null)
+                : null;
+
+        if (client != null && client.getEmail() != null && !client.getEmail().isBlank()) {
+            String subject = "Payment Reminder: Invoice " + invoice.getInvoiceNumber() + " (" + invoice.getCurrency() + " " + invoice.getAmount() + ")";
+            String paymentLink = (invoice.getPaypalPaymentLink() != null && !invoice.getPaypalPaymentLink().isBlank())
+                    ? invoice.getPaypalPaymentLink()
+                    : "Not generated yet";
+            String body = "Dear " + client.getName() + ",\n\n"
+                    + "This is a payment reminder from " + settings.getBusinessName() + " for Invoice " + invoice.getInvoiceNumber() + ".\n"
+                    + "Amount Due: " + invoice.getCurrency() + " " + invoice.getAmount() + "\n"
+                    + "Due Date: " + invoice.getDueDate() + "\n"
+                    + "PayPal Payment Link: " + paymentLink + "\n\n"
+                    + "Thank you,\n" + settings.getBusinessName();
+            emailService.send(client.getEmail(), subject, body);
         }
 
         invoice.setReminderCount(invoice.getReminderCount() + 1);

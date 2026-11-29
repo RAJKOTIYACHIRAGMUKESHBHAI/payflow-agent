@@ -31,6 +31,8 @@ public class AuditLog {
 
     @Column(nullable = false)
     private LocalDateTime timestamp;
+    @Column(name = "user_id")
+    private Long userId;
 
     public AuditLog() {
         this.timestamp = LocalDateTime.now();
@@ -69,4 +71,6 @@ public class AuditLog {
 
     public LocalDateTime getTimestamp() { return timestamp; }
     public void setTimestamp(LocalDateTime timestamp) { this.timestamp = timestamp; }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
 }

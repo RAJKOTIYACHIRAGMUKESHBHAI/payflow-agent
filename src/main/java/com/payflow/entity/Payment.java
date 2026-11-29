@@ -15,6 +15,8 @@ public class Payment {
 
     @Column(nullable = false)
     private Long invoiceId;
+    @Column(name = "user_id")
+    private Long userId;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
@@ -59,6 +61,14 @@ public class Payment {
 
     public void setInvoiceId(Long invoiceId) {
         this.invoiceId = invoiceId;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 
     public BigDecimal getAmount() {

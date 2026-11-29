@@ -27,6 +27,8 @@ public class MerchantSettings {
 
     @Column(name = "cooldown_days", nullable = false)
     private Integer cooldownDays;
+    @Column(name = "user_id")
+    private Long userId;
 
     public MerchantSettings() {}
 
@@ -61,4 +63,6 @@ public class MerchantSettings {
 
     public Integer getCooldownDays() { return cooldownDays; }
     public void setCooldownDays(Integer cooldownDays) { this.cooldownDays = cooldownDays; }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
 }

@@ -16,21 +16,27 @@ public class InvoiceService {
     private final InvoiceRepository invoiceRepository;
     private final ClientRepository clientRepository;
     private final AuditLogService auditLogService;
+    private final CurrentUserService currentUserService;
 
     public InvoiceService(InvoiceRepository invoiceRepository,
                           ClientRepository clientRepository,
-                          AuditLogService auditLogService) {
+                          AuditLogService auditLogService,
+                          CurrentUserService currentUserService) {
         this.invoiceRepository = invoiceRepository;
         this.clientRepository = clientRepository;
         this.auditLogService = auditLogService;
+        this.currentUserService = currentUserService;
     }
 
     public InvoiceResponse createInvoice(InvoiceRequest request) {
+        Long userId = currentUserService.requireCurrentUserId();
+
         if (request.getClientId() != null && !clientRepository.existsById(request.getClientId())) {
             throw new RuntimeException("Client not found with ID: " + request.getClientId());
         }
 
         Invoice invoice = new Invoice();
+        invoice.setUserId(userId);
         invoice.setClientId(request.getClientId());
         invoice.setInvoiceNumber(request.getInvoiceNumber());
         invoice.setAmount(request.getAmount());
@@ -55,6 +61,9 @@ public class InvoiceService {
     }
 
     public Invoice createInvoice(Invoice invoice) {
+        if (invoice.getUserId() == null) {
+            invoice.setUserId(currentUserService.getCurrentUserIdOrNull());
+        }
         if (invoice.getIssueDate() == null) {
             invoice.setIssueDate(LocalDate.now());
         }
@@ -76,25 +85,29 @@ public class InvoiceService {
     }
 
     public List<InvoiceResponse> getAllInvoices() {
-        return invoiceRepository.findAll().stream()
+        Long userId = currentUserService.requireCurrentUserId();
+        return invoiceRepository.findAllByUserId(userId).stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
     public InvoiceResponse getInvoiceById(Long id) {
-        Invoice invoice = invoiceRepository.findById(id)
+        Long userId = currentUserService.requireCurrentUserId();
+        Invoice invoice = invoiceRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found with ID: " + id));
         return mapToResponse(invoice);
     }
 
     public List<InvoiceResponse> getInvoicesByClientId(Long clientId) {
-        return invoiceRepository.findByClientId(clientId).stream()
+        Long userId = currentUserService.requireCurrentUserId();
+        return invoiceRepository.findByClientIdAndUserId(clientId, userId).stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
     public InvoiceResponse updateInvoiceStatus(Long id, String status) {
-        Invoice invoice = invoiceRepository.findById(id)
+        Long userId = currentUserService.requireCurrentUserId();
+        Invoice invoice = invoiceRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new RuntimeException("Invoice not found with ID: " + id));
 
         String oldStatus = invoice.getStatus();

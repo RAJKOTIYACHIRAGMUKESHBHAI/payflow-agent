@@ -3,6 +3,7 @@ package com.payflow.service.impl;
 import com.payflow.dto.response.DashboardSummaryResponse;
 import com.payflow.entity.Invoice;
 import com.payflow.repository.InvoiceRepository;
+import com.payflow.service.CurrentUserService;
 import com.payflow.service.DashboardService;
 import org.springframework.stereotype.Service;
 
@@ -14,15 +15,18 @@ import java.util.List;
 public class DashboardServiceImpl implements DashboardService {
 
     private final InvoiceRepository invoiceRepository;
+    private final CurrentUserService currentUserService;
 
-    public DashboardServiceImpl(InvoiceRepository invoiceRepository) {
+    public DashboardServiceImpl(InvoiceRepository invoiceRepository, CurrentUserService currentUserService) {
         this.invoiceRepository = invoiceRepository;
+        this.currentUserService = currentUserService;
     }
 
     @Override
     public DashboardSummaryResponse getSummary(String currencyFilter) {
+        Long userId = currentUserService.requireCurrentUserId();
         String targetCurrency = (currencyFilter != null && !currencyFilter.isBlank()) ? currencyFilter.toUpperCase() : "USD";
-        List<Invoice> invoices = invoiceRepository.findAll();
+        List<Invoice> invoices = invoiceRepository.findAllByUserId(userId);
 
         BigDecimal outstanding = BigDecimal.ZERO;
         BigDecimal overdue = BigDecimal.ZERO;

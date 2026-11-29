@@ -13,7 +13,7 @@ public class Invoice {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "invoice_number", nullable = false, unique = true)
+    @Column(name = "invoice_number", nullable = false)
     private String invoiceNumber;
 
     @Column(name = "client_id", nullable = false)
@@ -51,6 +51,8 @@ public class Invoice {
 
     @Column(name = "last_reminder_sent_at")
     private LocalDateTime lastReminderSentAt;
+    @Column(name = "user_id")
+    private Long userId;
 
     public Invoice() {}
 
@@ -114,4 +116,6 @@ public class Invoice {
 
     public LocalDateTime getLastReminderSentAt() { return lastReminderSentAt; }
     public void setLastReminderSentAt(LocalDateTime lastReminderSentAt) { this.lastReminderSentAt = lastReminderSentAt; }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
 }

@@ -13,11 +13,13 @@ public class Client {
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String email;
 
     private String phone;
     private String address;
+    @Column(name = "user_id")
+    private Long userId;
 
     public Client() {}
 
@@ -43,4 +45,6 @@ public class Client {
 
     public String getAddress() { return address; }
     public void setAddress(String address) { this.address = address; }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
 }

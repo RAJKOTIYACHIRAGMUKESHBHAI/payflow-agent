@@ -4,6 +4,7 @@ import com.payflow.dto.request.MerchantSettingsRequest;
 import com.payflow.dto.response.MerchantSettingsResponse;
 import com.payflow.entity.MerchantSettings;
 import com.payflow.repository.MerchantSettingsRepository;
+import com.payflow.service.CurrentUserService;
 import com.payflow.service.MerchantSettingsService;
 import org.springframework.stereotype.Service;
 
@@ -11,32 +12,41 @@ import org.springframework.stereotype.Service;
 public class MerchantSettingsServiceImpl implements MerchantSettingsService {
 
     private final MerchantSettingsRepository repository;
+    private final CurrentUserService currentUserService;
 
-    public MerchantSettingsServiceImpl(MerchantSettingsRepository repository) {
+    public MerchantSettingsServiceImpl(MerchantSettingsRepository repository, CurrentUserService currentUserService) {
         this.repository = repository;
+        this.currentUserService = currentUserService;
     }
 
     @Override
     public MerchantSettingsResponse getSettings() {
-        MerchantSettings settings = repository.findAll().stream().findFirst().orElseGet(this::createDefaultSettings);
+        Long userId = currentUserService.requireCurrentUserId();
+        MerchantSettings settings = repository.findByUserId(userId).orElseGet(() -> createDefaultSettings(userId));
         return mapToResponse(settings);
     }
 
     @Override
     public MerchantSettingsResponse updateSettings(MerchantSettingsRequest request) {
-        MerchantSettings settings = repository.findAll().stream().findFirst().orElseGet(MerchantSettings::new);
+        Long userId = currentUserService.requireCurrentUserId();
+        MerchantSettings settings = repository.findByUserId(userId).orElseGet(() -> {
+            MerchantSettings fresh = new MerchantSettings();
+            fresh.setUserId(userId);
+            return fresh;
+        });
         settings.setBusinessName(request.getBusinessName());
         settings.setEmail(request.getEmail());
         settings.setDefaultCurrency(request.getDefaultCurrency().toUpperCase());
         settings.setTimezone(request.getTimezone());
         settings.setMaxReminders(request.getMaxReminders());
         settings.setCooldownDays(request.getCooldownDays());
+        settings.setUserId(userId);
 
         MerchantSettings saved = repository.save(settings);
         return mapToResponse(saved);
     }
 
-    private MerchantSettings createDefaultSettings() {
+    private MerchantSettings createDefaultSettings(Long userId) {
         MerchantSettings defaults = new MerchantSettings(
                 null,
                 "PayFlow Merchant Co.",
@@ -46,6 +56,7 @@ public class MerchantSettingsServiceImpl implements MerchantSettingsService {
                 3,
                 3
         );
+        defaults.setUserId(userId);
         return repository.save(defaults);
     }
 

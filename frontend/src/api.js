@@ -24,10 +24,13 @@ function toApiError(status, payload) {
   }
 
   const message =
-    payload.message ||
-    payload.detail ||
-    payload.error ||
-    payload.title ||
+    payload?.message ||
+    payload?.data?.message ||
+    payload?.error?.message ||
+    payload?.error_description ||
+    payload?.detail ||
+    payload?.error ||
+    payload?.title ||
     fallback
 
   return { status, message, details: payload }
@@ -40,6 +43,8 @@ export async function apiFetch(path, options = {}) {
     Accept: 'application/json',
     ...headers,
   }
+  const token = localStorage.getItem('payflow_token')
+  if (token) requestHeaders.Authorization = `Bearer ${token}`
 
   let requestBody
   if (body !== undefined && body !== null) {
@@ -142,3 +147,11 @@ export function updateMerchantSettings(payload) {
 export function getAuditLogs() {
   return apiFetch('/api/audit-logs')
 }
+
+export function register(payload) { return apiFetch('/api/auth/register', { method: 'POST', body: payload }) }
+export function verifyEmail(payload) { return apiFetch('/api/auth/verify-email', { method: 'POST', body: payload }) }
+export function resendOtp(payload) { return apiFetch('/api/auth/resend-otp', { method: 'POST', body: payload }) }
+export function login(payload) { return apiFetch('/api/auth/login', { method: 'POST', body: payload }) }
+export function googleLogin(payload) { return apiFetch('/api/auth/google', { method: 'POST', body: payload }) }
+export function forgotPassword(payload) { return apiFetch('/api/auth/forgot-password', { method: 'POST', body: payload }) }
+export function resetPassword(payload) { return apiFetch('/api/auth/reset-password', { method: 'POST', body: payload }) }
